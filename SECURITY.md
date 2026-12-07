@@ -57,16 +57,32 @@ package publishes a fix and the digest is updated.
 | --- | --- | --- | --- |
 | MEDIUM | CVE-2025-60876 | busybox 1.37.x | No fix in Alpine 3.22; required Alpine base layer |
 
-### Packages pinned from Alpine edge
+### Docker Scout false positives
 
-| Severity | CVE | Package | Fixed version | Reason |
+| Severity | CVE | Package | Installed version | Reason |
 | --- | --- | --- | --- | --- |
-| HIGH | CVE-2026-107891 | musl, musl-utils | 1.2.6-r6 | Not yet in Alpine 3.24 |
+| HIGH | CVE-2026-107891 | musl | 1.2.6-r3 | Already fixed; see below |
+| HIGH | CVE-2026-140044 | busybox | 1.37.0-r32 | Already fixed; see below |
 
-The `Dockerfile` installs only `musl=1.2.6-r6` and `musl-utils=1.2.6-r6`
-from `https://dl-cdn.alpinelinux.org/alpine/edge/main`; no other package is
-taken from edge. The build fails unless `musl-1.2.6-r6` is installed.
-Remove the edge pin once Alpine 3.24 publishes musl 1.2.6-r6.
+Docker Scout (Stage 4c) reports both CVEs above as unfixed, citing a
+"fixed version" that does not match what is actually installed. Alpine's
+own authoritative vulnerability database
+(`https://secdb.alpinelinux.org/v3.24/main.json`) lists the fix for each
+CVE as landing in the exact version this image installs:
+
+```json
+"musl":    {"secfixes": {"1.2.6-r3":   ["CVE-2026-107891"]}}
+"busybox": {"secfixes": {"1.37.0-r32": ["CVE-2026-140044"]}}
+```
+
+Scout's advisory page for `CVE-2026-107891` names `1.2.6-r6` as the fixed
+version, but that is the Alpine **edge** repository's own, independently
+incrementing revision numbering for the same upstream fix — not evidence
+that the Alpine 3.24 stable branch's `1.2.6-r3` lacks the backport. Both
+findings are listed in `.scoutignore` as reviewed false positives. If
+either CVE still appears after a future base-image bump, re-verify against
+the current `secdb.alpinelinux.org` JSON for that Alpine version before
+assuming the ignore entry still applies.
 
 ### Updating pinned digests
 
